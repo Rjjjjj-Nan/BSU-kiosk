@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}RGO Products{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rgo-header {
+        background: linear-gradient(135deg, #dc143c 0%, #a00028 100%);
+        color: #fff;
+        border-radius: 16px;
+        padding: 1.5rem 2rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+        box-shadow: 0 6px 24px rgba(220,20,60,0.25);
+        position: relative;
+        z-index: 1;
+    }
+    .rgo-header h2 { margin: 0; font-size: 1.6rem; font-weight: 700; }
+    .rgo-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 1.25rem;
+    }
+    .rgo-card {
+        background: #fff;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 4px 18px rgba(0,0,0,0.10);
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: flex;
+        flex-direction: column;
+    }
+    .rgo-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 30px rgba(220,20,60,0.18);
+    }
+    .rgo-card-img-wrap {
+        width: 100%;
+        height: 190px;
+        overflow: hidden;
+        background: #f0f0f0;
+        position: relative;
+    }
+    .rgo-card-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .rgo-card-img-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #f8d7da, #ffe0e6);
+        color: #dc143c;
+        font-size: 3.5rem;
+    }
+    .rgo-card-body {
+        padding: 0.9rem 1rem 1rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+    .rgo-card-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1a1a1a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .rgo-card-price {
+        font-size: 1rem;
+        color: #dc143c;
+        font-weight: 700;
+    }
+    .rgo-card-desc {
+        font-size: 0.82rem;
+        color: #555;
+        flex: 1;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    .rgo-card-footer {
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.6rem 1rem 0.9rem;
+        border-top: 1px solid #f0f0f0;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .rgo-badge-stock {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+        backdrop-filter: blur(4px);
+    }
+    .rgo-badge-id {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        background: rgba(220,20,60,0.85);
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 20px;
+    }
+    .rgo-empty {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 4rem 1rem;
+        color: #aaa;
+    }
+    .rgo-empty i { font-size: 4rem; margin-bottom: 1rem; display: block; color: #ddd; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="rgo-header">
+        <h2><i class="fas fa-shopping-bag me-2"></i> RGO Product Catalog</h2>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            {% if current_user.is_authenticated %}
+            <span class="badge bg-light text-danger fw-semibold"><i class="fas fa-user me-1"></i>{{ current_user.name }}</span>
+            {% endif %}
+            <a href="{{ url_for('rgo.home') }}" class="btn btn-light fw-semibold">
+                <i class="fas fa-home me-1"></i> Home
+            </a>
+        </div>
+    </div>
+
+    <div class="rgo-cards-grid">
+        {% for product in products %}
+        <div class="rgo-card">
+            <div class="rgo-card-img-wrap">
+                <span class="rgo-badge-id">#{{ product.id }}</span>
+                {% if product.stock_quantity > 0 %}
+                <span class="rgo-badge-stock bg-success text-white">{{ product.stock_quantity }} in stock</span>
+                {% else %}
+                <span class="rgo-badge-stock bg-secondary text-white">Out of stock</span>
+                {% endif %}
+                {% if product.image_path %}
+                <img src="{{ url_for('static', filename=product.image_path) }}"
+                     alt="{{ product.name }}"
+                     onerror="this.parentElement.innerHTML='<div class=\'rgo-card-img-placeholder\'><i class=\'fas fa-box-open\'></i></div>'">
+                {% else %}
+                <div class="rgo-card-img-placeholder">
+                    <i class="fas fa-box-open"></i>
+                </div>
+                {% endif %}
+            </div>
+            <div class="rgo-card-body">
+                <div class="rgo-card-title">{{ product.name }}</div>
+                <div class="rgo-card-price">PHP {{ product.price }}</div>
+                {% if product.description %}
+                <div class="rgo-card-desc">{{ product.description }}</div>
+                {% endif %}
+            </div>
+            <div class="rgo-card-footer">
+                <a class="btn btn-sm btn-outline-danger w-100" href="{{ url_for('rgo.product_detail', product_id=product.id) }}">
+                    <i class="fas fa-info-circle me-1"></i> View Details
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <div class="rgo-empty">
+            <i class="fas fa-box-open"></i>
+            <p class="fw-semibold">No products available at the moment.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
