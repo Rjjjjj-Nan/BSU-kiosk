@@ -1,6 +1,8 @@
-# BSU LIPA SMART KIOSK - UNIFIED SYSTEM
+# BSU LIPA SMART KIOSK - UNIFIED SYSTEM v2.0
 
-A complete integrated kiosk system for Batangas State University - Lipa Campus, consolidating three major modules into one unified Flask application.
+A complete integrated kiosk system for Batangas State University - Lipa Campus, consolidating three major modules into one unified Flask application with enhanced security, performance, and data management features.
+
+**Latest Update**: April 15, 2026 | **Version**: 2.0.0 | **Status**: Production Ready ✅
 
 ## 📋 System Overview
 
@@ -292,6 +294,38 @@ Access the system at:
 - Click buildings to navigate to respective modules
 - Camera controls (rotate, zoom, pan)
 - Building information tooltips
+
+### LostLink v2.0 Enhancements
+- **Smart Status Tracking**: Items marked as active, returned, or claimed
+- **Automatic Listing Updates**: Returned items automatically removed from active listings
+- **Update Timestamps**: Track when items are updated for audit trails
+- **Better Item Management**: Admins can efficiently process item returns
+- **Preserved History**: Returned items kept in database for historical records
+
+### RGO Merchandise System
+- Uniform product catalog (Polo, Blouse, Pants, Skirts, Pins, Textiles)
+- Product inventory management
+- Stock tracking and availability
+- Admin product management interface
+
+## 🔒 Security & Performance Enhancements (v2.0)
+
+### Security Hardening
+- ✅ **Environment Variables Configuration**: All sensitive data moved to `.env` file
+- ✅ **Removed Hardcoded Secrets**: No more hardcoded passwords, API keys, or credentials in source code
+- ✅ **CORS Protection**: Restricted CORS origins configurable via environment variables
+- ✅ **Secure Database URIs**: Support for PostgreSQL, MySQL, and SQLite with proper credential management
+
+### Performance Improvements
+- ✅ **Optimized Database Queries**: Active items filtered at database level to reduce data transfer
+- ✅ **Windows Path Compatibility**: Fixed SQLite path resolution for Windows environments
+- ✅ **Lean Project Structure**: Removed unnecessary files (19+ test files, temporary caches, duplicates)
+- ✅ **Efficient Initialization**: Smart database creation with proper timestamp tracking
+
+### Configuration Management
+- ✅ **Environment-Based Config**: All settings configurable via `.env` file
+- ✅ **Database Path Resolution**: Automatic handling of SQLite relative paths on Windows
+- ✅ **Multiple Database Support**: Native support for SQLite (dev), PostgreSQL, and MySQL (production)
 
 ## 🔐 User Roles
 
