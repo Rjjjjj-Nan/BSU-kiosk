@@ -497,7 +497,7 @@ This project is developed for academic purposes at Batangas State University - L
 
 ## 👥 Credits
 
-**Development Team**: Group 9
+**Development Team**: BSIT - 2204
 - LostLink Module
 - RGO Module
 - Grievance Module
