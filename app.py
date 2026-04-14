@@ -9,63 +9,82 @@ from flask_cors import CORS
 from flask_login import LoginManager
 from extension import db, mail
 from datetime import datetime, timedelta
+from dotenv import load_dotenv
 import sys
 import os
 
-# Initialize main Flask app
-app = Flask(__name__)
-app.secret_key = 'bsu-smart-kiosk-unified-2026-secure-key'
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max
-
-# Enable CORS for API routes
-CORS(app, resources={r"/api/*": {"origins": "*"}})
+# Load environment variables from .env file
+load_dotenv()
 
 # Setup paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASES_DIR = os.path.join(BASE_DIR, 'databases')
+os.makedirs(DATABASES_DIR, exist_ok=True)
+
+# Initialize main Flask app
+app = Flask(__name__)
 
 # ============================================================================
-# DATABASE CONFIGURATIONS - SQLite
+# CONFIGURATION FROM ENVIRONMENT VARIABLES (.env)
 # ============================================================================
 
-# SQLite database files
-SQLITE_DIR = os.path.join(BASE_DIR, 'databases')
-os.makedirs(SQLITE_DIR, exist_ok=True)
+# Flask Security Configuration
+app.secret_key = os.getenv('SECRET_KEY', 'dev-key-change-in-production')
+app.config['MAX_CONTENT_LENGTH'] = int(os.getenv('MAX_CONTENT_LENGTH', 16777216))  # 16MB default
+app.config['ENV'] = os.getenv('FLASK_ENV', 'development')
+app.config['DEBUG'] = os.getenv('FLASK_DEBUG', 'False').lower() == 'true'
 
-# LostLink Database (SQLite)
-app.config['LOSTLINK_DB_URI'] = f'sqlite:///{os.path.join(SQLITE_DIR, "lostlink.db")}'
+# CORS Configuration
+allowed_origins = os.getenv('CORS_ORIGINS', 'localhost,127.0.0.1').split(',')
+CORS(app, resources={r"/api/*": {"origins": allowed_origins}})
 
-# RGO Database (SQLite)
-app.config['RGO_DB_URI'] = f'sqlite:///{os.path.join(SQLITE_DIR, "rgo.db")}'
+# Database Configuration - Convert SQLite paths to absolute paths
+def resolve_db_uri(env_key, default_filename):
+    """Convert SQLite relative paths to absolute paths for Windows compatibility"""
+    uri = os.getenv(env_key, f'sqlite:///{default_filename}')
+    if uri.startswith('sqlite:///'):
+        db_path = uri[10:]  # Remove 'sqlite:///'
+        # If path is already absolute, use it as-is
+        if os.path.isabs(db_path):
+            normalized = db_path.replace('\\', '/')
+            return f'sqlite:///{normalized}'
+        # If path contains 'databases/', it's already the relative part we want
+        elif 'databases/' in db_path or 'databases\\' in db_path:
+            full_path = os.path.join(DATABASES_DIR, db_path.split('databases')[1].lstrip('/\\'))
+        else:
+            # Otherwise add to databases dir
+            full_path = os.path.join(DATABASES_DIR, db_path)
+        # Normalize Windows paths: convert backslashes to forward slashes for SQLite
+        normalized = full_path.replace('\\', '/')
+        return f'sqlite:///{normalized}'
+    return uri
 
-# Grievance Database (SQLite)
-app.config['GRIEVANCE_DB_URI'] = f'sqlite:///{os.path.join(SQLITE_DIR, "grievance.db")}'
+app.config['SQLALCHEMY_DATABASE_URI'] = resolve_db_uri('LOSTLINK_DB_URI', 'lostlink.db')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = os.getenv('SQLALCHEMY_TRACK_MODIFICATIONS', 'False').lower() == 'true'
 
-# Main database (use LostLink as default)
-app.config['SQLALCHEMY_DATABASE_URI'] = app.config['LOSTLINK_DB_URI']
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-# Calendar Database (SQLite)
-app.config['CALENDAR_DB_URI'] = f'sqlite:///{os.path.join(SQLITE_DIR, "calendar.db")}'
-
-# Database binds for multiple databases
 app.config['SQLALCHEMY_BINDS'] = {
-    'lostlink': app.config['LOSTLINK_DB_URI'],
-    'rgo': app.config['RGO_DB_URI'],
-    'grievance': app.config['GRIEVANCE_DB_URI'],
-    'calendar': app.config['CALENDAR_DB_URI'],
+    'lostlink': resolve_db_uri('LOSTLINK_DB_URI', 'lostlink.db'),
+    'rgo': resolve_db_uri('RGO_DB_URI', 'rgo.db'),
+    'grievance': resolve_db_uri('GRIEVANCE_DB_URI', 'grievance.db'),
+    'calendar': resolve_db_uri('CALENDAR_DB_URI', 'calendar.db'),
 }
 
-# Mail configuration (for LostLink email features)
-app.config['MAIL_SERVER'] = 'smtp.gmail.com'
-app.config['MAIL_PORT'] = 587
-app.config['MAIL_USE_TLS'] = True
-app.config['MAIL_USERNAME'] = 'lostlink.official@gmail.com'
-app.config['MAIL_PASSWORD'] = 'izhu jksj gqfs ilcj'
-app.config['MAIL_DEFAULT_SENDER'] = 'lostlink.official@gmail.com'
+# Mail Configuration (SMTP)
+app.config['MAIL_SERVER'] = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
+app.config['MAIL_PORT'] = int(os.getenv('MAIL_PORT', 587))
+app.config['MAIL_USE_TLS'] = os.getenv('MAIL_USE_TLS', 'True').lower() == 'true'
+app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME', '')
+app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD', '')
+app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_DEFAULT_SENDER', 'noreply@bsu-kiosk.local')
 
-# Upload folders
-app.config['UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'static', 'uploads')
+# Upload Configuration
+app.config['UPLOAD_FOLDER'] = os.path.join(BASE_DIR, os.getenv('UPLOAD_FOLDER', 'static/uploads'))
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+app.config['MAX_FILE_SIZE'] = int(os.getenv('MAX_FILE_SIZE', 10485760))  # 10MB default
+
+# Allowed file extensions
+allowed_exts = os.getenv('ALLOWED_EXTENSIONS', 'png,jpg,jpeg,gif,pdf,doc,docx')
+app.config['ALLOWED_EXTENSIONS'] = set(allowed_exts.split(','))
 
 # Initialize extensions with the Flask app
 # Use init_app() to initialize the db and mail instances from extension.py
