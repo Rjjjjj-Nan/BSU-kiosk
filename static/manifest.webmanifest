@@ -1,0 +1,25 @@
+{
+  "name": "BAY-Station",
+  "short_name": "BAY-Station",
+  "description": "BSU Assistance Youth Station kiosk application",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e101a",
+  "theme_color": "#DC143C",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/static/images/bay-station-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/images/bay-station-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

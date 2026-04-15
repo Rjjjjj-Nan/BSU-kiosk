@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}BAY-Station - Home{% endblock %}
+
+{% block extra_css %}
+  {% include 'components/dashboard/styles.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="kiosk-container">
+    {% include 'components/dashboard/map_section.html' %}
+    {% include 'components/dashboard/sidebar.html' %}
+</div>
+
+{% include 'components/dashboard/popups/chatbot_popup.html' %}
+{% include 'components/dashboard/popups/help_popup.html' %}
+{% include 'components/dashboard/popups/report_popup.html' %}
+{% include 'components/dashboard/popups/suggest_popup.html' %}
+
+{% include 'components/dashboard/bottom_nav.html' %}
+{% endblock %}
+
+{% block extra_js %}
+  {% include 'components/dashboard/scripts.html' %}
+{% endblock %}

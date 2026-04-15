@@ -1,0 +1,791 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Calendar - BAY-Station{% endblock %}
+
+{% block extra_css %}
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
+<style>
+    .calendar-page-container {
+        padding: 0 3rem 5rem 3rem;
+        max-width: 100%;
+        margin: 0 auto;
+        margin-bottom: 2rem;
+    }
+    
+    .page-header-cal {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding: 1.75rem 2.5rem;
+        background: transparent;
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border-radius: var(--bay-border-radius-lg);
+        box-shadow: var(--glass-shadow);
+        border: 2px solid var(--glass-border);
+    }
+    
+    .header-left h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--bay-red-primary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .header-left p {
+        color: var(--bay-gray);
+        font-size: 1.1rem;
+    }
+    
+    .calendar-layout {
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 2rem;
+    }
+    
+    /* Calendar Styling */
+    #calendar {
+        background: var(--glass-white);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border-radius: var(--bay-border-radius-lg);
+        padding: 2rem;
+        box-shadow: var(--glass-shadow);
+        border: 2px solid var(--glass-border);
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+    }
+    
+    #calendar * {
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+    }
+    
+    .fc .fc-button-primary {
+        background: var(--bay-red-gradient) !important;
+        border: none !important;
+        border-radius: var(--bay-border-radius-sm) !important;
+        padding: 0.5rem 1rem !important;
+        font-weight: 600 !important;
+        transition: var(--bay-transition);
+    }
+    
+    .fc .fc-button-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--bay-shadow-md);
+    }
+    
+    .fc .fc-toolbar-title {
+        font-size: 1.75rem !important;
+        font-weight: 700 !important;
+        color: var(--bay-gray-dark) !important;
+    }
+    
+    .fc-theme-standard th {
+        padding: 1rem !important;
+        background: var(--bay-red-gradient) !important;
+        color: var(--bay-white) !important;
+        font-weight: 600 !important;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none !important;
+    }
+    
+    .fc .fc-daygrid-day {
+        border-radius: var(--bay-border-radius-sm);
+        margin: 2px;
+        transition: var(--bay-transition);
+    }
+    
+    .fc .fc-daygrid-day:hover {
+        background: var(--bay-offwhite);
+        transform: scale(1.02);
+    }
+    
+    .fc-event {
+        border-radius: var(--bay-border-radius-sm) !important;
+        border: none !important;
+        padding: 4px 8px !important;
+        font-weight: 600 !important;
+    }
+    
+    /* Event Colors by Category */
+    .fc-event-academic {
+        background-color: #3B82F6 !important;
+    }
+    
+    .fc-event-academic .fc-event-main {
+        background-color: #3B82F6 !important;
+    }
+    
+    .fc-event-social {
+        background-color: #10B981 !important;
+    }
+    
+    .fc-event-social .fc-event-main {
+        background-color: #10B981 !important;
+    }
+    
+    .fc-event-administrative {
+        background-color: #F59E0B !important;
+    }
+    
+    .fc-event-administrative .fc-event-main {
+        background-color: #F59E0B !important;
+    }
+    
+    .fc-event-sports {
+        background-color: #dc143c !important;
+    }
+    
+    .fc-event-sports .fc-event-main {
+        background-color: #dc143c !important;
+    }
+    
+    .category-badge {
+        display: inline-block;
+        padding: 0.5rem 1.1rem;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.92rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    /* Category Color Badges */
+    .badge-academic {
+        background-color: #3B82F6 !important;
+        color: white !important;
+    }
+    
+    .badge-social {
+        background-color: #10B981 !important;
+        color: white !important;
+    }
+    
+    .badge-administrative {
+        background-color: #F59E0B !important;
+        color: white !important;
+    }
+    
+    .badge-sports {
+        background-color: #dc143c !important;
+        color: white !important;
+    }
+
+    /* Event Details Dialogue Box - Glass Morphism Theme */
+    .dialogue-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1050;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+    }
+
+    .dialogue-overlay.active {
+        display: flex;
+        opacity: 1;
+    }
+
+    .dialogue-box {
+        background: var(--glass-white-strong);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border: 2px solid var(--glass-border);
+        border-radius: var(--bay-border-radius-lg);
+        box-shadow: var(--glass-shadow);
+        width: 90%;
+        max-width: 600px;
+        max-height: 80vh;
+        overflow-y: auto;
+        animation: dialogueSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        position: relative;
+    }
+
+    @keyframes dialogueSlideIn {
+        0% {
+            opacity: 0;
+            transform: scale(0.95) translateY(10px);
+        }
+        100% {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+
+    .dialogue-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid var(--glass-border);
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), transparent);
+    }
+
+    .dialogue-header.academic {
+        border-bottom-color: #3B82F6;
+    }
+
+    .dialogue-header.social {
+        border-bottom-color: #10B981;
+    }
+
+    .dialogue-header.administrative {
+        border-bottom-color: #F59E0B;
+    }
+
+    .dialogue-header.sports {
+        border-bottom-color: #dc143c;
+    }
+
+    .dialogue-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--bay-red-primary);
+        margin: 0;
+    }
+
+    .dialogue-close-btn {
+        background: none;
+        border: none;
+        color: var(--bay-gray);
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: var(--bay-transition);
+        padding: 0;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--bay-border-radius-sm);
+    }
+
+    .dialogue-close-btn:hover {
+        color: var(--bay-red-primary);
+        background: rgba(220, 20, 60, 0.1);
+        transform: scale(1.1);
+    }
+
+    .dialogue-content {
+        padding: 2rem;
+        color: var(--bay-gray-dark);
+    }
+
+    .dialogue-field {
+        margin-bottom: 1.5rem;
+    }
+
+    .dialogue-label {
+        display: block;
+        font-weight: 700;
+        color: var(--bay-red-primary);
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+    }
+
+    .dialogue-value {
+        color: var(--bay-gray-dark);
+        font-size: 1rem;
+        line-height: 1.6;
+        padding: 0.75rem 1rem;
+        background: rgba(255, 255, 255, 0.3);
+        border-left: 3px solid var(--bay-red-primary);
+        border-radius: var(--bay-border-radius-sm);
+    }
+
+    .dialogue-footer {
+        padding: 1.5rem 2rem;
+        border-top: 2px solid var(--glass-border);
+        display: flex;
+        gap: 0.75rem;
+        justify-content: flex-end;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05));
+    }
+
+    .dialogue-btn {
+        padding: 0.75rem 1.5rem;
+        border: 2px solid var(--bay-red-primary);
+        background: transparent;
+        color: var(--bay-red-primary);
+        font-weight: 700;
+        cursor: pointer;
+        transition: var(--bay-transition);
+        border-radius: var(--bay-border-radius-sm);
+        font-size: 0.9rem;
+    }
+
+    .dialogue-btn:hover {
+        background: var(--bay-red-gradient);
+        color: var(--bay-white);
+        transform: translateY(-2px);
+        box-shadow: var(--bay-shadow-md);
+    }
+
+    .dialogue-btn-danger {
+        border-color: #dc143c;
+        color: #dc143c;
+    }
+
+    .dialogue-btn-danger:hover {
+        background: linear-gradient(135deg, #dc143c, #c40e2f);
+        color: var(--bay-white);
+        border-color: #c40e2f;
+    }
+    
+    @media (max-width: 1024px) {
+        .calendar-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .dialogue-box {
+            width: 95%;
+            max-width: none;
+            max-height: 90vh;
+        }
+
+        .dialogue-content {
+            padding: 1.5rem;
+        }
+
+        .dialogue-footer {
+            flex-direction: column;
+        }
+
+        .dialogue-btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="calendar-page-container">
+    <div class="page-header-cal">
+        <div class="header-left">
+            <h1><i class="fas fa-calendar-alt"></i> Academic Calendar</h1>
+            <p>Manage important dates and university events</p>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <a href="/" class="btn-kiosk-outline" style="background: transparent; color: var(--bay-red-primary); border: 2px solid var(--bay-red-primary); padding: 0.75rem 1.5rem; border-radius: var(--bay-border-radius); font-weight: 600; text-decoration: none; transition: var(--bay-transition); display: inline-flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-home"></i> Home
+            </a>
+
+        </div>
+    </div>
+    
+    <div class="calendar-layout">
+        <div>
+            <div id="calendar"></div>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Filter Card -->
+            <div class="sidebar-card">
+                <div class="sidebar-card-header" style="background: #dc143c; color: white; padding: 1rem 1.5rem; border-radius: var(--bay-border-radius) var(--bay-border-radius) 0 0; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,0.30); position: relative; z-index: 1;">
+                    <i class="fas fa-filter"></i> Filter by Category
+                </div>
+                <div class="sidebar-card-body" style="padding: 1.5rem; background: transparent; backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 2px solid var(--glass-border); border-radius: 0 0 var(--bay-border-radius-lg) var(--bay-border-radius-lg); box-shadow: var(--glass-shadow-soft);">
+                    <div class="layer-option" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: var(--bay-offwhite); border-radius: var(--bay-border-radius-sm); margin-bottom: 0.75rem; border: 1px solid var(--bay-gray-light);">
+                        <input type="checkbox" value="academic" id="filterAcademic" checked onchange="filterEvents()" style="width: 20px; height: 20px; accent-color: var(--bay-red-primary);">
+                        <label for="filterAcademic" style="flex: 1; font-weight: 500;">
+                            <span class="category-badge" style="background: #3B82F6; color: white;">Academic</span>
+                        </label>
+                    </div>
+                    <div class="layer-option" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: var(--bay-offwhite); border-radius: var(--bay-border-radius-sm); margin-bottom: 0.75rem; border: 1px solid var(--bay-gray-light);">
+                        <input type="checkbox" value="social" id="filterSocial" checked onchange="filterEvents()" style="width: 20px; height: 20px; accent-color: var(--bay-red-primary);">
+                        <label for="filterSocial" style="flex: 1; font-weight: 500;">
+                            <span class="category-badge" style="background: #10B981; color: white;">Social</span>
+                        </label>
+                    </div>
+                    <div class="layer-option" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: var(--bay-offwhite); border-radius: var(--bay-border-radius-sm); margin-bottom: 0.75rem; border: 1px solid var(--bay-gray-light);">
+                        <input type="checkbox" value="administrative" id="filterAdmin" checked onchange="filterEvents()" style="width: 20px; height: 20px; accent-color: var(--bay-red-primary);">
+                        <label for="filterAdmin" style="flex: 1; font-weight: 500;">
+                            <span class="category-badge" style="background: #F59E0B; color: white;">Administrative</span>
+                        </label>
+                    </div>
+                    <div class="layer-option" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: var(--glass-white); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border-radius: var(--bay-border-radius); border: 2px solid var(--glass-border);">
+                        <input type="checkbox" value="sports" id="filterSports" checked onchange="filterEvents()" style="width: 20px; height: 20px; accent-color: var(--bay-red-primary);">
+                        <label for="filterSports" style="flex: 1; font-weight: 500;">
+                            <span class="category-badge" style="background: var(--bay-red-primary); color: white;">Sports</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Upcoming Events -->
+            <div class="sidebar-card">
+                <div class="sidebar-card-header" style="background: #dc143c; color: white; padding: 1rem 1.5rem; border-radius: var(--bay-border-radius) var(--bay-border-radius) 0 0; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,0.30); position: relative; z-index: 1;">
+                    <i class="fas fa-star"></i> Upcoming Events
+                </div>
+                <div class="sidebar-card-body" id="upcomingEvents" style="padding: 1.5rem; background: transparent; backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 2px solid var(--glass-border); border-radius: 0 0 var(--bay-border-radius-lg) var(--bay-border-radius-lg); box-shadow: var(--glass-shadow-soft); max-height: 400px; overflow-y: auto;">
+                    <p style="color: var(--bay-gray);">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Game-Style Event Dialogue -->
+<div class="dialogue-overlay" id="eventDialogue">
+    <div class="dialogue-box" id="dialogueBox">
+        <div class="dialogue-header" id="dialogueHeader">
+            <h2 class="dialogue-title" id="dialogueTitle"></h2>
+            <button class="dialogue-close-btn" onclick="closeEventDialogue()">✕</button>
+        </div>
+        <div class="dialogue-content">
+            <div class="dialogue-field">
+                <span class="dialogue-label">Date</span>
+                <div class="dialogue-value" id="dialogueDate"></div>
+            </div>
+            <div class="dialogue-field">
+                <span class="dialogue-label">Category</span>
+                <div class="dialogue-value" id="dialogueCategory" style="border-left: none; background: transparent; padding: 0;"></div>
+            </div>
+            <div class="dialogue-field">
+                <span class="dialogue-label">Description</span>
+                <div class="dialogue-value" id="dialogueDescription"></div>
+            </div>
+        </div>
+        <div class="dialogue-footer">
+            <button class="dialogue-btn" onclick="closeEventDialogue()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Event Form Modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="eventModalTitle">Add Event</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="eventForm" novalidate autocomplete="off">
+                    <input type="hidden" id="eventId" value="">
+                    <div class="mb-3">
+                        <label for="eventTitle" class="form-label">Event Title</label>
+                        <input type="text" class="form-control" id="eventTitle" autocomplete="off">
+                    </div>
+                    <div class="mb-3">
+                        <label for="eventDate" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="eventDate" autocomplete="off">
+                    </div>
+                    <div class="mb-3">
+                        <label for="eventDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="eventDescription" rows="3" autocomplete="off"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveEvent()">Save Event</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
+
+<script>
+let calendar;
+let allEvents = [];
+let currentEventId = null;
+
+// Helper function to get badge class for category
+function getCategoryBadgeClass(category) {
+    const badgeClasses = {
+        'academic': 'badge-academic',
+        'social': 'badge-social',
+        'administrative': 'badge-administrative',
+        'sports': 'badge-sports'
+    };
+    return badgeClasses[category] || 'badge-secondary';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCalendar();
+    loadEvents();
+    
+    // Prevent context menu on calendar
+    const calendarEl = document.getElementById('calendar');
+    calendarEl.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+    });
+    
+    // Close dialogue when clicking outside the box
+    const overlay = document.getElementById('eventDialogue');
+    overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) {
+            closeEventDialogue();
+        }
+    });
+});
+
+function initializeCalendar() {
+    const calendarEl = document.getElementById('calendar');
+    calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,listMonth'
+        },
+        height: 'auto',
+        events: [],
+        eventClick: function(info) {
+            viewEvent(info.event);
+        },
+        dateClick: function(info) {}
+    });
+    calendar.render();
+}
+
+function loadEvents() {
+    fetch('/api/events')
+        .then(response => response.json())
+        .then(data => {
+            allEvents = data;
+            renderCalendarEvents();
+            renderUpcomingEvents();
+        })
+        .catch(error => {
+            console.error('Error loading events:', error);
+            showAlert('Error loading events', 'danger');
+        });
+}
+
+function renderCalendarEvents() {
+    const activeCategories = getActiveCategories();
+    const filteredEvents = allEvents.filter(event => activeCategories.includes(event.category));
+    
+    const calendarEvents = filteredEvents.map(event => ({
+        id: event.id,
+        title: event.title,
+        start: event.date,
+        allDay: true,
+        className: 'fc-event-' + event.category,
+        extendedProps: {
+            category: event.category,
+            description: event.description
+        }
+    }));
+    
+    calendar.removeAllEvents();
+    calendar.addEventSource(calendarEvents);
+}
+
+function getActiveCategories() {
+    const categories = [];
+    if (document.getElementById('filterAcademic').checked) categories.push('academic');
+    if (document.getElementById('filterSocial').checked) categories.push('social');
+    if (document.getElementById('filterAdmin').checked) categories.push('administrative');
+    if (document.getElementById('filterSports').checked) categories.push('sports');
+    return categories;
+}
+
+function filterEvents() {
+    renderCalendarEvents();
+    renderUpcomingEvents();
+}
+
+function renderUpcomingEvents() {
+    const container = document.getElementById('upcomingEvents');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const activeCategories = getActiveCategories();
+    const upcoming = allEvents
+        .filter(event => {
+            const eventDate = new Date(event.date);
+            return eventDate >= today && activeCategories.includes(event.category);
+        })
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(0, 10);
+    
+    if (upcoming.length === 0) {
+        container.innerHTML = '<p class="text-muted">No upcoming events</p>';
+        return;
+    }
+    
+    container.innerHTML = upcoming.map(event => {
+        const eventDate = new Date(event.date);
+        const daysUntil = Math.ceil((eventDate - today) / (1000 * 60 * 60 * 24));
+        const timeText = daysUntil === 0 ? 'Today' : daysUntil === 1 ? 'Tomorrow' : `${daysUntil} days`;
+        const badgeClass = getCategoryBadgeClass(event.category);
+        
+        return `
+            <div class="event-item ${event.category} mb-3" style="cursor: pointer; transition: all 0.2s ease;" onclick="viewEventById(${event.id})" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
+                <div class="d-flex w-100 justify-content-between">
+                    <h6 class="mb-1">${event.title}</h6>
+                    <small class="text-muted">${timeText}</small>
+                </div>
+                <small class="text-muted">${formatDate(event.date)}</small>
+                <span class="badge ${badgeClass} ms-2">${event.category}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+function showAddEventModal(date = null) {
+    currentEventId = null;
+    document.getElementById('eventModalTitle').textContent = 'Add Event';
+    document.getElementById('eventForm').reset();
+    document.getElementById('eventId').value = '';
+    
+    if (date) {
+        document.getElementById('eventDate').value = date;
+    }
+    
+    const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+    modal.show();
+}
+
+function viewEvent(calendarEvent) {
+    const eventId = calendarEvent.id;
+    viewEventById(eventId);
+}
+
+function viewEventById(eventId) {
+    const event = allEvents.find(e => e.id == eventId);
+    if (!event) return;
+    
+    currentEventId = event.id;
+    const badgeClass = getCategoryBadgeClass(event.category);
+    
+    // Update dialogue content
+    document.getElementById('dialogueTitle').textContent = event.title;
+    document.getElementById('dialogueDate').textContent = formatDate(event.date);
+    document.getElementById('dialogueCategory').innerHTML = `<span class="badge ${badgeClass}">${event.category}</span>`;
+    document.getElementById('dialogueDescription').textContent = event.description || 'No description provided';
+    
+    // Update header color based on category
+    const dialogueHeader = document.getElementById('dialogueHeader');
+    dialogueHeader.classList.remove('academic', 'social', 'administrative', 'sports');
+    dialogueHeader.classList.add(event.category);
+    
+    // Show dialogue
+    const overlay = document.getElementById('eventDialogue');
+    overlay.classList.add('active');
+}
+
+function closeEventDialogue() {
+    const overlay = document.getElementById('eventDialogue');
+    overlay.classList.remove('active');
+}
+
+
+function editEventFromDialogue() {
+    closeEventDialogue();
+    const event = allEvents.find(e => e.id === currentEventId);
+    if (!event) return;
+    
+    document.getElementById('eventModalTitle').textContent = 'Edit Event';
+    document.getElementById('eventId').value = event.id;
+    document.getElementById('eventTitle').value = event.title;
+    document.getElementById('eventDate').value = event.date;
+    document.getElementById('eventDescription').value = event.description || '';
+    
+    const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+    modal.show();
+}
+
+function deleteEventConfirmFromDialogue() {
+    if (!confirm('Are you sure you want to delete this event?')) {
+        return;
+    }
+    
+    fetch(`/api/events/${currentEventId}`, {
+        method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+        showAlert('Event deleted successfully!', 'success');
+        closeEventDialogue();
+        loadEvents();
+    })
+    .catch(error => {
+        console.error('Error deleting event:', error);
+        showAlert('Error deleting event', 'danger');
+    });
+}
+
+function saveEvent() {
+    const eventId = document.getElementById('eventId').value;
+    const title = document.getElementById('eventTitle').value;
+    const date = document.getElementById('eventDate').value;
+    const description = document.getElementById('eventDescription').value;
+    
+    // Get the first active category from filters
+    const activeCategories = getActiveCategories();
+    const category = activeCategories.length > 0 ? activeCategories[0] : 'academic';
+    
+    if (!title || !date) {
+        return;
+    }
+    
+    const eventData = { title, date, category, description };
+    
+    const url = eventId ? `/api/events/${eventId}` : '/api/events';
+    const method = eventId ? 'PUT' : 'POST';
+    
+    fetch(url, {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(eventData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        showAlert(`Event ${eventId ? 'updated' : 'added'} successfully!`, 'success');
+        bootstrap.Modal.getInstance(document.getElementById('eventModal')).hide();
+        loadEvents();
+    })
+    .catch(error => {
+        console.error('Error saving event:', error);
+        showAlert('Error saving event', 'danger');
+    });
+}
+
+function formatDate(dateString) {
+    const options = { year: 'numeric', month: 'long', day: 'numeric' };
+    return new Date(dateString).toLocaleDateString('en-US', options);
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3`;
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}
+

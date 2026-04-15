@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grievance – Scan to Access | BAY-Station</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: #1a0a0f url('/static/images/school_pic.jpg') center / cover no-repeat fixed;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 5, 8, 0.62);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .page { position: relative; z-index: 1; }
+
+        /* ── Full-screen grid ── */
+        .page {
+            display: grid;
+            grid-template-rows: 56px 1fr;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ── Top bar ── */
+        .top-bar {
+            background: rgba(15, 5, 8, 0.55);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 2px 16px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem;
+            gap: 0.65rem;
+        }
+        .logo-circle {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, #dc143c, #ff6b6b);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 0.9rem; flex-shrink: 0;
+        }
+        .logo-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            display: block;
+        }
+        .brand-title { font-weight: 800; font-size: 1rem; color: #ff6b8a; line-height: 1.1; }
+        .brand-sub   { font-size: 0.6rem; color: rgba(255,255,255,0.5); font-weight: 500; letter-spacing: .07em; text-transform: uppercase; }
+        .top-bar-right { margin-left: auto; font-size: 0.78rem; color: rgba(255,255,255,0.45); font-weight: 500; }
+        .home-btn-top {
+            margin-left: 0.75rem;
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #dc143c, #ff6b6b);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 0.85rem;
+            text-decoration: none;
+            box-shadow: 0 3px 10px rgba(220,20,60,0.3);
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+        .home-btn-top:hover { transform: scale(1.1); color: #fff; }
+
+        /* ── Two-column body ── */
+        .body-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* ── LEFT panel ── */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 1.5rem 2rem 1.5rem 2.5rem;
+            gap: 0.9rem;
+        }
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: linear-gradient(135deg, #dc143c, #e83e5a);
+            color: #fff;
+            border-radius: 50px;
+            padding: 0.28rem 0.9rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            width: fit-content;
+        }
+        .left-panel h1 {
+            font-size: 1.85rem;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.2;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.4);
+        }
+        .left-panel h1 span { color: #ff6b8a; }
+        .left-panel .subtitle {
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.65);
+            line-height: 1.55;
+        }
+
+        /* Steps */
+        .steps { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+        .steps li {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(255,255,255,0.10);
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 16px rgba(0,0,0,0.2);
+            border-radius: 14px;
+            padding: 0.65rem 0.9rem;
+            font-size: 0.82rem;
+            color: rgba(255,255,255,0.85);
+        }
+        .steps li strong { color: #fff; }
+        .step-num {
+            min-width: 26px; height: 26px;
+            background: linear-gradient(135deg, #dc143c, #e83e5a);
+            color: #fff;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        /* URL box */
+        .url-box {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 16px rgba(0,0,0,0.2);
+            border-radius: 12px;
+            padding: 0.55rem 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .url-box i { color: #ff6b8a; font-size: 0.82rem; flex-shrink: 0; }
+        .url-text {
+            font-family: monospace;
+            font-size: 0.76rem;
+            color: rgba(255,255,255,0.7);
+            word-break: break-all;
+        }
+        .admin-link {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            width: fit-content;
+            transition: color 0.2s;
+        }
+        .admin-link:hover { color: #ff6b8a; }
+
+        /* ── RIGHT panel ── */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            position: relative;
+        }
+        .right-panel::before {
+            content: '';
+            position: absolute;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(220,20,60,0.07) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .qr-outer {
+            background: rgba(255,255,255,0.10);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid rgba(255,255,255,0.20);
+            box-shadow: 0 12px 48px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
+            border-radius: 28px;
+            padding: 1.5rem 1.75rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.85rem;
+            position: relative;
+            z-index: 2;
+        }
+        .qr-wrapper {
+            background: rgba(255,255,255,0.92);
+            border: 2px solid rgba(220,20,60,0.30);
+            border-radius: 18px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+        .qr-wrapper::before, .qr-wrapper::after {
+            content: '';
+            position: absolute;
+            width: 20px; height: 20px;
+            border: 3px solid #dc143c;
+            border-radius: 4px;
+        }
+        .qr-wrapper::before { top: 7px; left: 7px; border-right: none; border-bottom: none; }
+        .qr-wrapper::after  { bottom: 7px; right: 7px; border-left: none; border-top: none; }
+        #qr-canvas { border-radius: 10px; display: block; }
+
+        .scan-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: rgba(255,255,255,0.75);
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            width: 100%;
+        }
+        .scan-label::before, .scan-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255,255,255,0.2);
+        }
+
+        @keyframes pulse-ring {
+            0%   { box-shadow: 0 0 0 0   rgba(220,20,60,0.28); }
+            70%  { box-shadow: 0 0 0 14px rgba(220,20,60,0);   }
+            100% { box-shadow: 0 0 0 0   rgba(220,20,60,0);    }
+        }
+        .qr-wrapper { animation: pulse-ring 2.8s ease-out infinite; }
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <!-- Top bar -->
+    <div class="top-bar">
+        <div class="logo-circle">
+            <img src="/static/images/bay-station-logo.png" alt="BAY-Station Logo">
+        </div>
+        <div>
+            <div class="brand-title">BAY-Station</div>
+            <div class="brand-sub">BSU Assistance Youth Station</div>
+        </div>
+        <div class="top-bar-right"><i class="fas fa-desktop me-1"></i> Kiosk Mode</div>
+        <a href="/" class="home-btn-top" title="Back to Dashboard"><i class="fas fa-house"></i></a>
+    </div>
+
+    <!-- Body -->
+    <div class="body-grid">
+
+        <!-- LEFT: info & steps -->
+        <div class="left-panel">
+            <div class="module-badge"><i class="fas fa-comment-exclamation me-1"></i> Grievance Module</div>
+
+            <h1>Scan to File a<br><span>Grievance</span></h1>
+
+            <p class="subtitle">Use your phone camera to scan the QR code. You'll be taken to the student grievance portal where you can register, log in, and submit your concern.</p>
+
+            <ul class="steps">
+                <li>
+                    <div class="step-num">1</div>
+                    <span>Open your phone's <strong>camera app</strong> or any QR scanner.</span>
+                </li>
+                <li>
+                    <div class="step-num">2</div>
+                    <span>Point it at the QR code on the right — tap the link that appears.</span>
+                </li>
+                <li>
+                    <div class="step-num">3</div>
+                    <span><strong>Register or log in</strong>, then fill out and submit your concern.</span>
+                </li>
+            </ul>
+
+            <div class="url-box">
+                <i class="fas fa-link"></i>
+                <span class="url-text" id="qr-url">Generating link…</span>
+            </div>
+
+            <a href="/grievance/app/admin-login" class="admin-link">
+                <i class="fas fa-shield-halved"></i> Admin Login
+            </a>
+        </div>
+
+        <!-- RIGHT: QR code -->
+        <div class="right-panel">
+            <div class="qr-outer">
+                <div class="scan-label"><span>Point your camera here</span></div>
+                <div class="qr-wrapper">
+                    <div id="qr-canvas"></div>
+                </div>
+                <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);font-weight:500;text-align:center;">
+                    Make sure you're on the <strong style="color:#ff6b8a;">same Wi-Fi</strong> as this kiosk
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const grievanceUrl = {{ grievance_url | tojson }};
+    document.getElementById('qr-url').textContent = grievanceUrl;
+
+    // QR size proportional to available height so it always fits
+    const qrSize = Math.min(Math.floor((window.innerHeight - 56) * 0.60), 270);
+
+    new QRCode(document.getElementById('qr-canvas'), {
+        text: grievanceUrl,
+        width: qrSize,
+        height: qrSize,
+        colorDark: '#1a1a2e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+    });
+</script>
+</body>
+</html>
