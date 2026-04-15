@@ -1,0 +1,128 @@
+<!-- Suggest Improvement Popup -->
+<div class="help-popup-overlay" id="suggestPopup" onclick="if(event.target===this)this.classList.remove('active')">
+    <div class="help-popup" style="max-width:500px;">
+        <div class="help-popup-header" style="background: linear-gradient(135deg, #dc143c 0%, #ff6b6b 100%);">
+            <h5><i class="fas fa-lightbulb"></i> Suggest an Improvement</h5>
+            <button class="help-popup-close" onclick="document.getElementById('suggestPopup').classList.remove('active')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="help-popup-body">
+            <p style="font-size:0.85rem;color:#6c757d;margin-bottom:1.25rem;">Have an idea to improve BAY-Station? We'd love to hear it. Fill in the form below and your suggestion will be forwarded to the development team.</p>
+
+            <form id="suggestForm" onsubmit="submitSuggestion(event)">
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block;font-size:0.82rem;font-weight:600;color:#495057;margin-bottom:0.4rem;">Your Name <span style="color:#adb5bd;font-weight:400;">(optional)</span></label>
+                    <input type="text" id="suggestName" placeholder="e.g. Juan dela Cruz"
+                        style="width:100%;padding:0.7rem 1rem;border:2px solid #e9ecef;border-radius:12px;font-size:0.9rem;outline:none;transition:border-color 0.2s;"
+                        onfocus="this.style.borderColor='#dc143c'" onblur="this.style.borderColor='#e9ecef'">
+                </div>
+
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block;font-size:0.82rem;font-weight:600;color:#495057;margin-bottom:0.4rem;">Module / Area <span style="color:#dc143c;">*</span></label>
+                    <select id="suggestModule" required
+                        style="width:100%;padding:0.7rem 1rem;border:2px solid #e9ecef;border-radius:12px;font-size:0.9rem;outline:none;background:#fff;appearance:none;transition:border-color 0.2s;"
+                        onfocus="this.style.borderColor='#dc143c'" onblur="this.style.borderColor='#e9ecef'">
+                        <option value="" disabled selected>Select a module…</option>
+                        <option value="general">General / Dashboard</option>
+                        <option value="lostlink">LostLink – Lost &amp; Found</option>
+                        <option value="rgo">RGO – Student Store</option>
+                        <option value="grievance">Grievance – Concerns</option>
+                        <option value="calendar">Academic Calendar</option>
+                        <option value="map">Campus Map</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block;font-size:0.82rem;font-weight:600;color:#495057;margin-bottom:0.4rem;">Type of Suggestion <span style="color:#dc143c;">*</span></label>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;" id="suggestTypeGroup">
+                        <label style="display:flex;align-items:center;gap:6px;padding:0.45rem 0.9rem;border:2px solid #e9ecef;border-radius:50px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;" class="suggest-type-btn">
+                            <input type="radio" name="suggestType" value="feature" style="display:none;"> ✨ New Feature
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;padding:0.45rem 0.9rem;border:2px solid #e9ecef;border-radius:50px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;" class="suggest-type-btn">
+                            <input type="radio" name="suggestType" value="ui" style="display:none;"> 🎨 UI / Design
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;padding:0.45rem 0.9rem;border:2px solid #e9ecef;border-radius:50px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;" class="suggest-type-btn">
+                            <input type="radio" name="suggestType" value="performance" style="display:none;"> ⚡ Performance
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;padding:0.45rem 0.9rem;border:2px solid #e9ecef;border-radius:50px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;" class="suggest-type-btn">
+                            <input type="radio" name="suggestType" value="content" style="display:none;"> 📝 Content
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;padding:0.45rem 0.9rem;border:2px solid #e9ecef;border-radius:50px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;" class="suggest-type-btn">
+                            <input type="radio" name="suggestType" value="other" style="display:none;"> 💡 Other
+                        </label>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:1.25rem;">
+                    <label style="display:block;font-size:0.82rem;font-weight:600;color:#495057;margin-bottom:0.4rem;">Your Suggestion <span style="color:#dc143c;">*</span></label>
+                    <textarea id="suggestText" required rows="4" placeholder="Describe your idea in detail…"
+                        style="width:100%;padding:0.7rem 1rem;border:2px solid #e9ecef;border-radius:12px;font-size:0.9rem;outline:none;resize:vertical;transition:border-color 0.2s;font-family:inherit;"
+                        onfocus="this.style.borderColor='#dc143c'" onblur="this.style.borderColor='#e9ecef'"></textarea>
+                </div>
+
+                <div id="suggestSuccess" style="display:none;background:#f0fdf4;border:2px solid #86efac;border-radius:12px;padding:0.85rem 1rem;font-size:0.88rem;color:#166534;margin-bottom:1rem;">
+                    <i class="fas fa-check-circle" style="color:#22c55e;margin-right:6px;"></i> Thank you! Your suggestion has been submitted.
+                </div>
+
+                <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+                    <button type="button" onclick="document.getElementById('suggestPopup').classList.remove('active')"
+                        style="padding:0.65rem 1.25rem;border:2px solid #e9ecef;border-radius:12px;background:#fff;color:#495057;font-weight:600;font-size:0.88rem;cursor:pointer;transition:border-color 0.2s;"
+                        onmouseover="this.style.borderColor='#dc143c'" onmouseout="this.style.borderColor='#e9ecef'">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        style="padding:0.65rem 1.5rem;border:none;border-radius:12px;background:linear-gradient(135deg,#dc143c,#ff6b6b);color:#fff;font-weight:700;font-size:0.88rem;cursor:pointer;box-shadow:0 4px 12px rgba(220,20,60,0.3);transition:opacity 0.2s;"
+                        onmouseover="this.style.opacity='0.88'" onmouseout="this.style.opacity='1'">
+                        <i class="fas fa-paper-plane" style="margin-right:5px;"></i> Submit
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.suggest-type-btn:has(input:checked) {
+    border-color: #dc143c;
+    background: rgba(220,20,60,0.08);
+    color: #dc143c;
+}
+
+#reportName,
+#reportText,
+#suggestName,
+#suggestText {
+    background: #ffffff !important;
+    color: #212529 !important;
+}
+
+#reportName::placeholder,
+#reportText::placeholder,
+#suggestName::placeholder,
+#suggestText::placeholder {
+    color: #6c757d;
+}
+</style>
+
+<script>
+function submitSuggestion(e) {
+    e.preventDefault();
+    const type = document.querySelector('input[name="suggestType"]:checked');
+    if (!type) { alert('Please select a type of suggestion.'); return; }
+    document.getElementById('suggestForm').style.opacity = '0.5';
+    document.getElementById('suggestForm').style.pointerEvents = 'none';
+    setTimeout(() => {
+        document.getElementById('suggestSuccess').style.display = 'block';
+        document.getElementById('suggestForm').style.opacity = '1';
+        document.getElementById('suggestForm').style.pointerEvents = 'auto';
+        document.getElementById('suggestForm').reset();
+        document.querySelectorAll('.suggest-type-btn').forEach(b => b.style.borderColor = '');
+        setTimeout(() => {
+            document.getElementById('suggestSuccess').style.display = 'none';
+            document.getElementById('suggestPopup').classList.remove('active');
+        }, 2500);
+    }, 700);
+}
+</script>

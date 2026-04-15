@@ -1,0 +1,154 @@
+<!-- =====================================================================
+     BAY-Station Dashboard — Clean, Student-Friendly Layout v3
+     ===================================================================== -->
+
+<!-- ─── GREETING ─────────────────────────────────────────────────────── -->
+<div class="greeting-bar">
+    <div class="greeting-inner">
+        <div class="greeting-left">
+            <div class="greeting-eyebrow" id="hero-greeting-text">Good evening 👋</div>
+            <div class="greeting-name">
+                {% if user_status.is_logged_in %}{{ user_status.user_name }}{% else %}Campus Explorer{% endif %}
+            </div>
+        </div>
+        <div class="greeting-date" id="hero-full-date">Wednesday, April 15, 2026</div>
+    </div>
+</div>
+
+<!-- ─── MODULE TILES (the hero CTA section) ──────────────────────────── -->
+<div class="modules-section">
+    <div class="modules-label">What would you like to do?</div>
+    <div class="modules-grid">
+
+        <a href="/lostlink/app/dashboard" class="module-card mc-red">
+            <div class="mc-badge" id="tile-lost-count" style="display:none">0</div>
+            <div class="mc-icon"><i class="fas fa-search"></i></div>
+            <div class="mc-title">LostLink</div>
+            <div class="mc-desc">Report or claim lost items</div>
+        </a>
+
+        <a href="/rgo/app" class="module-card mc-teal">
+            <div class="mc-icon"><i class="fas fa-store"></i></div>
+            <div class="mc-title">RGO Store</div>
+            <div class="mc-desc">Order student merchandise</div>
+        </a>
+
+        <a href="/grievance/app" class="module-card mc-amber">
+            <div class="mc-badge mc-badge-amber" id="tile-concern-count" style="display:none">0</div>
+            <div class="mc-icon"><i class="fas fa-comment-dots"></i></div>
+            <div class="mc-title">Grievance</div>
+            <div class="mc-desc">Submit a concern or report</div>
+        </a>
+
+        <a href="/calendar" class="module-card mc-indigo">
+            <div class="mc-icon"><i class="fas fa-calendar-alt"></i></div>
+            <div class="mc-title">Calendar</div>
+            <div class="mc-desc">View academic schedule</div>
+        </a>
+
+        <a href="/map" class="module-card mc-blue">
+            <div class="mc-icon"><i class="fas fa-map-marked-alt"></i></div>
+            <div class="mc-title">Campus Map</div>
+            <div class="mc-desc">Explore buildings in 3D</div>
+        </a>
+
+    </div>
+</div>
+
+<!-- ─── LOWER SECTION ────────────────────────────────────────────────── -->
+<div class="lower-section">
+
+    <!-- LEFT: Map Preview -->
+    <div class="map-pane">
+        <div class="pane-header">
+            <span><i class="fas fa-map-marked-alt"></i>&ensp;Campus Navigation</span>
+            <div class="pane-header-actions">
+                <button class="pane-btn" id="map-refresh-btn" onclick="DashboardMapInit.resetMap()" style="display:none;"><i class="fas fa-redo-alt"></i></button>
+                <button class="pane-btn" id="map-hide-btn" onclick="DashboardMapInit.hideMap()" style="display:none;"><i class="fas fa-eye-slash"></i> Hide</button>
+                <a href="/map" class="pane-btn pane-btn-solid"><i class="fas fa-expand-alt"></i> Fullscreen</a>
+            </div>
+        </div>
+        <div class="map-preview-body" id="campus-map-3d" style="will-change:contents;transform:translateZ(0);-webkit-transform:translateZ(0);">
+            <!-- Map Placeholder (lazy-loaded) -->
+            <div id="map-placeholder" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg, #0f0a1a 0%, #1a0f2e 100%);border-radius:0 0 12px 12px;cursor:pointer;transition:all 0.3s ease;">
+                <div style="text-align:center;color:#ccc;">
+                    <div style="font-size:2.5rem;margin-bottom:12px;opacity:0.7;">🏫</div>
+                    <div style="font-size:0.95rem;font-weight:500;margin-bottom:4px;">Interactive 3D Map</div>
+                    <div style="font-size:0.8rem;opacity:0.6;margin-bottom:16px;">Click to load campus navigator</div>
+                    <button class="pane-btn pane-btn-solid" onclick="DashboardMapInit.init()" style="margin:0 auto;">Load Map</button>
+                </div>
+            </div>
+            <!-- Full Campus 3D Map (hidden initially) -->
+            <canvas id="dashboard-map-canvas" style="width:100%;height:100%;display:none;border-radius:0 0 12px 12px;touch-action:none;-webkit-touch-callout:none;background:#050102;" loading="lazy"></canvas>
+        </div>
+    </div>
+
+    <!-- RIGHT: Key numbers + quick help -->
+    <div class="info-pane">
+
+        <!-- Live numbers -->
+        <div class="numbers-row">
+            <div class="number-card nc-red">
+                <div class="nc-value" id="lostItems">--</div>
+                <div class="nc-label"><i class="fas fa-search"></i> Lost Items</div>
+            </div>
+            <div class="number-card nc-amber">
+                <div class="nc-value" id="grievances">--</div>
+                <div class="nc-label"><i class="fas fa-comment-dots"></i> Concerns</div>
+            </div>
+        </div>
+
+        <!-- Quick actions / help -->
+        <div class="quick-links-card">
+            <div class="ql-title">Need help?</div>
+
+            <button class="ql-item" onclick="document.getElementById('chatbotPopup').classList.add('active')">
+                <span class="ql-icon ql-icon-red"><i class="fas fa-robot"></i></span>
+                <div class="ql-text">
+                    <div class="ql-name">Ask Baymax</div>
+                    <div class="ql-sub">Chat with the AI assistant</div>
+                </div>
+                <i class="fas fa-chevron-right ql-arrow"></i>
+            </button>
+
+            <button class="ql-item" onclick="document.getElementById('helpPopup').classList.add('active')">
+                <span class="ql-icon ql-icon-blue"><i class="fas fa-question-circle"></i></span>
+                <div class="ql-text">
+                    <div class="ql-name">Help Center</div>
+                    <div class="ql-sub">Frequently asked questions</div>
+                </div>
+                <i class="fas fa-chevron-right ql-arrow"></i>
+            </button>
+
+            <button class="ql-item" onclick="document.getElementById('suggestPopup').classList.add('active')">
+                <span class="ql-icon ql-icon-teal"><i class="fas fa-lightbulb"></i></span>
+                <div class="ql-text">
+                    <div class="ql-name">Suggest an Improvement</div>
+                    <div class="ql-sub">Share your feedback</div>
+                </div>
+                <i class="fas fa-chevron-right ql-arrow"></i>
+            </button>
+
+            <button class="ql-item" onclick="document.getElementById('reportPopup').classList.add('active')">
+                <span class="ql-icon ql-icon-gray"><i class="fas fa-flag"></i></span>
+                <div class="ql-text">
+                    <div class="ql-name">Report Content</div>
+                    <div class="ql-sub">Flag an issue</div>
+                </div>
+                <i class="fas fa-chevron-right ql-arrow"></i>
+            </button>
+        </div>
+
+    </div><!-- /.info-pane -->
+</div><!-- /.lower-section -->
+
+<!-- Hidden chart data elements (kept for scripts compatibility) -->
+<span id="chartTotalLost" style="display:none"></span>
+<span id="chartTotalReturned" style="display:none"></span>
+<span id="chartTotalReturnedSide" style="display:none"></span>
+<span id="chartPending" style="display:none"></span>
+<span id="concernsToday" style="display:none"></span>
+<span id="concernsTodaySide" style="display:none"></span>
+<span id="concernsWeekly" style="display:none"></span>
+<canvas id="lostlinkChart" style="display:none"></canvas>
+<canvas id="concernsDailyChart" style="display:none"></canvas>

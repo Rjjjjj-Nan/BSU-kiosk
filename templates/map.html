@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0, user-scalable=yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Campus Map">
+  <meta name="theme-color" content="#05080f">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>BSU Lipa — Campus 3D Navigator</title>
+
+  <!-- ── Stylesheet ──────────────────────────────────────────────────────── -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/map_navigator/styles.css') }}" media="screen">
+  
+  <!-- Performance optimizations -->
+  <style>
+    /* Prevent layout shift and optimize rendering */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    /* Canvas optimization */
+    canvas {
+      display: block;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+    
+    /* GPU acceleration for main containers */
+    #kiosk-wrapper,
+    #map-area,
+    #sidePanel {
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    
+    /* Reduce motion for accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    
+    /* Mobile/tablet touch optimizations */
+    @media (hover: none) and (pointer: coarse) {
+      * {
+        -webkit-tap-highlight-color: rgba(0,0,0,0.05);
+        tap-highlight-color: rgba(0,0,0,0.05);
+      }
+      
+      button, input {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        font-size: 16px;
+      }
+    }
+    
+    /* Tablet optimization (iPad Air 2, iPad Pro) */
+    @media (max-width: 1024px) and (min-width: 768px) {
+      body {
+        font-size: 15px;
+      }
+      
+      button {
+        padding: 0.55rem 1rem;
+        font-size: 0.95rem;
+      }
+    }
+    
+    /* Mobile phone optimization */
+    @media (max-width: 768px) {
+      body {
+        font-size: 14px;
+      }
+      
+      button {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0.5rem 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+    <!-- BAY-Station Integration: Back to Dashboard Button -->
+    <a href="/" style="
+        position: absolute; 
+        top: 20px; 
+        left: 20px; 
+        z-index: 9999; 
+        background: rgba(220, 20, 60, 0.9); 
+        color: white; 
+        padding: 10px 20px; 
+        border-radius: 8px; 
+        font-family: 'Segoe UI', Arial, sans-serif;
+        font-weight: bold;
+        text-decoration: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        border: 2px solid rgba(255,255,255,0.2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+    " onmouseover="this.style.background='rgba(255, 40, 80, 1)';" onmouseout="this.style.background='rgba(220, 20, 60, 0.9)';">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/>
+        </svg>
+        Back to Dashboard
+    </a>
+
+<div id="kiosk-wrapper">
+
+  <div id="map-area">
+    <canvas id="c"></canvas>
+
+    <div id="search-wrap">
+      <div id="search-box">
+        <span id="search-icon">⌕</span>
+        <input id="search-input" type="text" placeholder="Search rooms, offices, labs…" autocomplete="off" spellcheck="false"/>
+        <button id="search-clear" onclick="SearchManager.clear()">✕</button>
+      </div>
+      <div id="search-results"></div>
+    </div>
+
+    <div id="title">
+      <h1>BSU Lipa — Campus Navigator</h1>
+    </div>
+
+    <div id="you-are-here">You are here — Main Entrance</div>
+    <div id="touch-hint">Tap a building to explore floors &amp; rooms</div>
+
+    <div id="controls">
+      <button class="btn" onclick="resetCam()">↺ Reset</button>
+      <button class="btn" onclick="toggleLabels()">⊞ Labels</button>
+      <button class="btn" onclick="setView('top')">⬛ Top</button>
+      <button class="btn" onclick="setView('iso')">◈ 3D</button>
+      <button class="btn" id="dnBtn" onclick="toggleDayNight()">🌙 Night</button>
+    </div>
+
+  </div>
+
+
+  <div id="sidePanel">
+    <div id="sp-inner">
+
+      <div id="sp-welcome" style="
+        flex:1;display:flex;flex-direction:column;align-items:center;
+        justify-content:center;gap:14px;padding:32px 24px;text-align:center
+      ">
+        <div style="
+          width:56px;height:56px;border-radius:50%;
+          border:1.5px solid rgba(200,30,30,0.4);
+          display:flex;align-items:center;justify-content:center
+        ">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <rect x="3"  y="5"  width="8"  height="16" rx="1.5" fill="rgba(200,30,30,0.5)"  stroke="#dd4040" stroke-width="1"/>
+            <rect x="13" y="8"  width="10" height="13" rx="1.5" fill="rgba(90,157,224,0.4)" stroke="#5a9de0" stroke-width="1"/>
+            <rect x="3"  y="21" width="20" height="2"  rx="1"   fill="rgba(255,255,255,0.2)"/>
+          </svg>
+        </div>
+
+        <div style="font-size:0.82rem;font-weight:800;color:rgba(255,255,255,0.7);letter-spacing:0.1em;text-transform:uppercase">
+          Tap a Building
+        </div>
+        <div style="font-size:0.62rem;color:rgba(255,255,255,0.28);line-height:1.7;letter-spacing:0.04em">
+          Touch any building on the 3D map to explore its floors and rooms
+        </div>
+
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px;width:100%">
+          <div style="font-size:0.55rem;color:rgba(255,255,255,0.2);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:2px">
+            Available buildings
+          </div>
+          <div style="font-size:0.62rem;color:rgba(255,255,255,0.38);padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07)">TSB · Technology &amp; Science</div>
+          <div style="font-size:0.62rem;color:rgba(255,255,255,0.38);padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07)">VMB · Higher Education</div>
+          <div style="font-size:0.62rem;color:rgba(255,255,255,0.38);padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07)">GZB · Gregorio Zara Building</div>
+          <div style="font-size:0.62rem;color:rgba(255,255,255,0.38);padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07)">ABB · Admin &amp; Academic</div>
+          <div style="font-size:0.62rem;color:rgba(255,255,255,0.38);padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07)">GYM · Gymnasium</div>
+          <div style="font-size:0.62rem;color:rgba(255,255,255,0.38);padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07)">FACADE · Main Entrance</div>
+        </div>
+      </div>
+
+      <div id="sp-header" style="display:none">
+        <div class="sp-toprow">
+          <div style="flex:1">
+            <div id="sp-bldg-tag">Building</div>
+            <div id="sp-bldg-name">—</div>
+            <div id="sp-bldg-sub">—</div>
+          </div>
+          <button id="sp-close" onclick="PanelManager.close()">✕</button>
+        </div>
+      </div>
+
+      <div id="sp-preview" style="display:none">
+        <canvas id="sp-preview-canvas"></canvas>
+        <div id="sp-preview-label">Building preview</div>
+      </div>
+
+      <div id="sp-floors" style="display:none"></div>
+      <div id="sp-content" style="display:none"></div>
+    </div>
+  </div>
+
+</div>
+
+
+<div id="loading-screen">
+  <div id="ls-inner">
+    <div id="ls-logo">
+      <div id="ls-shield">
+        <div id="ls-shield-inner">BSU</div>
+      </div>
+    </div>
+    <div id="ls-name">Batangas State University</div>
+    <div id="ls-campus">LIPA CAMPUS</div>
+    <div id="ls-spinner-wrap">
+      <div id="ls-spinner"></div>
+    </div>
+    <div id="ls-hint">Loading campus map…</div>
+  </div>
+</div>
+
+<div id="fly-overlay">
+  <div id="fly-content">
+    <div id="fly-sub">Batangas State University</div>
+    <div id="fly-title">LIPA CAMPUS</div>
+    <div id="fly-tagline">Campus Navigator</div>
+  </div>
+  <div id="fly-bars">
+    <div class="fly-bar fly-bar-top"></div>
+    <div class="fly-bar fly-bar-bot"></div>
+  </div>
+</div>
+
+<div id="idle-overlay" onclick="IdleManager.dismiss()">
+  <div id="idle-pulse"></div>
+  <h2>BSU Lipa Campus</h2>
+  <p>Touch anywhere to explore</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     SCRIPTS
+     ══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- Tier 0: External library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<!-- Tier 1: Pure utility -->
+<script src="{{ url_for('static', filename='js/map_navigator/core/MaterialFactory.js') }}"></script>
+
+<!-- Tier 2: Core engine modules -->
+<script src="{{ url_for('static', filename='js/map_navigator/core/SceneManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/CameraController.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/PickingManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/LabelManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/IdleManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/GroundBuilder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/MiniBuilding.js') }}"></script>
+
+<!-- Tier 3: Building modules -->
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/AcademicBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/TSBBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/GYMBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/VMBBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/GZBBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/ABBBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/FacadeBuilding.js') }}"></script>
+
+<!-- Tier 4: Data -->
+<script src="{{ url_for('static', filename='js/map_navigator/data/CampusData.js') }}"></script>
+
+<!-- Tier 5: UI core modules -->
+<script src="{{ url_for('static', filename='js/map_navigator/core/PanelManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/SearchManager.js') }}"></script>
+
+<!-- Tier 6: Main entry -->
+<script src="{{ url_for('static', filename='js/map_navigator/core/main.js') }}"></script>
+
+<!-- Performance Monitoring & Optimization Script -->
+<script>
+(function() {
+  'use strict';
+  
+  // Aggressive tablet resolution reduction
+  if (window.DEVICE_INFO && window.DEVICE_INFO.isTablet) {
+    console.log('🎮 Tablet detected - reducing rendering resolution for performance');
+    
+    // Override canvas rendering resolution
+    const canvas = document.getElementById('c');
+    if (canvas && canvas.parentElement) {
+      // Reduce CSS size forcing lower resolution rendering
+      const baseWidth = canvas.parentElement.getBoundingClientRect().width;
+      const baseHeight = window.innerHeight;
+      const scaleFactor = 0.75;  // Render at 75% resolution on tablets
+      
+      canvas.style.width = (baseWidth * scaleFactor) + 'px';
+      canvas.style.height = (baseHeight * scaleFactor) + 'px';
+      canvas.style.imageRendering = 'auto';
+      canvas.style.border = '1px solid rgba(0,0,0,0.1)';
+      
+      // Force lower device pixel ratio
+      Object.defineProperty(window, 'devicePixelRatio', {
+        configurable: true,
+        value: Math.min(1, window.devicePixelRatio || 1)
+      });
+      
+      console.log('✅ Tablet resolution reduced to 75% for performance');
+    }
+  }
+  
+  // Performance monitoring for 3D map
+  const Performance = {
+    lastFrameTime: performance.now(),
+    frameCount: 0,
+    fps: 0,
+    lowPerformance: false,
+    warningLogged: false,
+    
+    init() {
+      // Monitor FPS
+      setInterval(() => {
+        const now = performance.now();
+        const delta = now - this.lastFrameTime;
+        this.fps = Math.round(1000 / (delta / this.frameCount));
+        
+        // Log FPS if low
+        if (this.fps < 20 && !this.warningLogged) {
+          console.warn('⚠️ Critical FPS drop detected:', this.fps, 'fps');
+          this.warningLogged = true;
+          this.lowPerformance = true;
+        } else if (this.fps >= 20) {
+          this.warningLogged = false;
+          this.lowPerformance = false;
+        }
+        
+        window.Performance = { fps: this.fps, lowPerformance: this.lowPerformance };
+        this.frameCount = 0;
+        this.lastFrameTime = now;
+      }, 1000);
+      
+      // Bundle animation frame counter
+      const origRAF = window.requestAnimationFrame;
+      window.requestAnimationFrame = function(cb) {
+        Performance.frameCount++;
+        return origRAF.call(window, cb);
+      };
+    }
+  };
+  
+  // Initialize only if performance monitoring is needed
+  if (window.DEVICE_INFO && (window.DEVICE_INFO.isMobile || window.DEVICE_INFO.isTablet)) {
+    Performance.init();
+  }
+  
+  // Optimize touch handling
+  document.addEventListener('touchstart', function(e) {
+    if (e.touches.length > 1) {
+      // Multi-touch pinch zoom - can be optimized
+      e.preventDefault();
+    }
+  }, { passive: false });
+  
+  // Handle visibility change for better battery performance
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      console.log('Map hidden - pausing resource-intensive operations');
+      // Future: pause animations, reduce rendering quality
+    } else {
+      console.log('Map visible - resuming normal operations');
+      // Future: resume normal rendering
+    }
+  });
+  
+  // Detect memory pressure on mobile
+  if (window.performance && window.performance.memory) {
+    setInterval(() => {
+      const mem = performance.memory;
+      const usagePercent = (mem.usedJSHeapSize / mem.jsHeapSizeLimit) * 100;
+      
+      if (usagePercent > 85) {
+        console.warn('High memory usage:', usagePercent.toFixed(1) + '%');
+        // Future: reduce texture quality or unload unused assets
+      }
+    }, 5000);
+  }
+  
+  // Smooth resize handling with RAF debouncing
+  let resizePending = false;
+  window.addEventListener('resize', () => {
+    if (!resizePending) {
+      resizePending = true;
+      requestAnimationFrame(() => {
+        // Resize handled in SceneManager
+        resizePending = false;
+      });
+    }
+  }, { passive: true });
+  
+})();
+</script>
+
+</body>
+</html>

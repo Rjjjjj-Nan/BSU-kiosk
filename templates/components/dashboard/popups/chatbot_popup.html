@@ -1,0 +1,50 @@
+<!-- Floating Chat with Baymax Button -->
+<button class="floating-ask-help-btn" onclick="document.getElementById('chatbotPopup').classList.add('active'); initializeChatBot();" title="Chat with Baymax">
+    <img src="{{ url_for('static', filename='images/bay-station-logo.png') }}" alt="BAY-Station Logo" class="floating-btn-logo" />
+    <span class="floating-btn-label">Chat with Baymax</span>
+</button>
+
+<!-- AI Chatbot Popup -->
+<div class="help-popup-overlay" id="chatbotPopup" onclick="if(event.target===this)this.classList.remove('active')">
+    <div class="help-popup chatbot-popup-window">
+        <div class="help-popup-header chatbot-header">
+            <h5><i class="fas fa-robot"></i> Chat with Baymax</h5>
+            <div class="chatbot-header-buttons">
+                <button class="help-popup-close" onclick="document.getElementById('chatbotPopup').classList.remove('active')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        <div class="help-popup-body chat-popup">
+            <div id="chatbot-messages" class="chatbot-messages"></div>
+            
+            <!-- Typing Indicator -->
+            <div id="typing-indicator" class="typing-indicator">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+            
+            <!-- Type-ahead Overlay (Matches) -->
+            <div id="chatbot-type-ahead-overlay" class="type-ahead-overlay"></div>
+
+            <!-- Suggestions Area -->
+            <div class="chatbot-suggestions-area">
+                <div class="suggestions-header" onclick="toggleSuggestions()">
+                    <span><i class="far fa-lightbulb"></i> Quick Actions</span>
+                    <i class="fas fa-chevron-up" id="suggestions-toggle-icon"></i>
+                </div>
+                <div id="chatbot-suggestions-container" class="quick-actions-container">
+                    <!-- Chips rendered by JS -->
+                </div>
+            </div>
+            
+            <div class="chatbot-input-area">
+                <input type="text" id="chatbot-input" class="chatbot-input" placeholder="Ask Baymax anything..." />
+                <button id="chatbot-send-btn" class="chatbot-send-btn" title="Send message">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

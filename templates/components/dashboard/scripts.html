@@ -1,0 +1,277 @@
+<script src="{{ url_for('static', filename='chatbot.js') }}"></script>
+
+<!-- Three.js for Campus Navigator on Dashboard -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<!-- Campus Map Three.js Modules -->
+<script src="{{ url_for('static', filename='js/map_navigator/core/MaterialFactory.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/SceneManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/CameraController.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/PickingManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/LabelManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/IdleManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/GroundBuilder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/MiniBuilding.js') }}"></script>
+
+<!-- Buildings -->
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/AcademicBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/TSBBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/GYMBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/VMBBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/GZBBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/ABBBuilding.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/buildings/FacadeBuilding.js') }}"></script>
+
+<!-- Data -->
+<script src="{{ url_for('static', filename='js/map_navigator/data/CampusData.js') }}"></script>
+
+<!-- Managers -->
+<script src="{{ url_for('static', filename='js/map_navigator/core/PanelManager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map_navigator/core/SearchManager.js') }}"></script>
+
+<script>
+// Initialize the full campus navigator on dashboard (lazy-loaded on demand)
+const DashboardMapInit = {
+    isInitialized: false,
+    sceneManager: null,
+    
+    init() {
+        // Prevent double-initialization
+        if (this.isInitialized) {
+            console.log('⚠️ Map already initialized');
+            return;
+        }
+        
+        const canvas = document.getElementById('dashboard-map-canvas');
+        const placeholder = document.getElementById('map-placeholder');
+        
+        if (!canvas) {
+            console.error('❌ Dashboard map canvas not found');
+            return;
+        }
+        
+        console.log('🎯 Initializing full campus navigator on dashboard...');
+        
+        try {
+            // Hide placeholder and show canvas
+            if (placeholder) placeholder.style.display = 'none';
+            canvas.style.display = 'block';
+            
+            // Ensure parent is sized
+            const ensureSize = () => {
+                const parent = canvas.parentElement;
+                const width = parent.offsetWidth;
+                const height = parent.offsetHeight;
+                
+                if (width === 0 || height === 0) {
+                    console.log('⏳ Waiting for canvas parent to size...');
+                    setTimeout(ensureSize, 100);
+                    return;
+                }
+                
+                console.log(`✅ Canvas ready: ${width}x${height}`);
+                
+                // Device detection
+                const deviceInfo = {
+                    isMobile: /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent),
+                    isTablet: /(iPad|Android(?!.*Mobile))/i.test(navigator.userAgent),
+                    isTouch: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0),
+                    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                    gpu: null
+                };
+                
+                try {
+                    const glCanvas = document.createElement('canvas');
+                    const gl = glCanvas.getContext('webgl') || glCanvas.getContext('experimental-webgl');
+                    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (debugInfo) {
+                        deviceInfo.gpu = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+                    }
+                } catch (e) {}
+                
+                console.log('Device Info:', deviceInfo);
+                window.DEVICE_INFO = deviceInfo;
+                
+                // Initialize scene manager with device info
+                const { scene, camera, renderer } = SceneManager.init(canvas, deviceInfo);
+                DashboardMapInit.sceneManager = { scene, camera, renderer };
+                
+                // Wire camera controls
+                CameraController.init(camera, canvas);
+                
+                // Setup picking
+                PickingManager.setScene(scene);
+                
+                // Build campus
+                GroundBuilder.build(scene);
+                TSBBuilding.build(scene);
+                VMBBuilding.build(scene);
+                GZBBuilding.build(scene);
+                GYMBuilding.build(scene);
+                ABBBuilding.build(scene);
+                FacadeBuilding.build(scene);
+                
+                // Sub-platforms and bridges (from full map)
+                {
+                    const platMat = new THREE.MeshStandardMaterial({ map: MaterialFactory.richDirtTexture(7,7), roughness: 0.96 });
+                    const platPaveMat = new THREE.MeshStandardMaterial({ map: MaterialFactory.richDirtTexture(7,7), roughness: 0.96,
+                        polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+                    const sp = new THREE.Mesh(new THREE.BoxGeometry(13.17, 1.21, 9.15), platMat);
+                    sp.position.set((-1.45 + 11.72) / 2, 0.6, (-5.65 + 3.5) / 2);
+                    sp.castShadow = true;
+                    sp.receiveShadow = true;
+                    scene.add(sp);
+
+                    const spv = new THREE.Mesh(new THREE.PlaneGeometry(13.17, 9.15), platPaveMat);
+                    spv.rotation.x = -Math.PI / 2;
+                    spv.position.set((-1.45 + 11.72) / 2, 1.22, (-5.65 + 3.5) / 2);
+                    spv.receiveShadow = true;
+                    scene.add(spv);
+                }
+                
+                // Start animation loop
+                SceneManager.startLoop((t) => {
+                    PickingManager.update(t);
+                });
+                
+                // Setup picking manager
+                PickingManager.init(camera, canvas);
+                
+                // Resize on load
+                setTimeout(() => {
+                    SceneManager.forceResize();
+                }, 500);
+                
+                DashboardMapInit.isInitialized = true;
+                
+                // Show action buttons
+                const hideBtn = document.getElementById('map-hide-btn');
+                const refreshBtn = document.getElementById('map-refresh-btn');
+                if (hideBtn) hideBtn.style.display = 'inline-flex';
+                if (refreshBtn) refreshBtn.style.display = 'inline-flex';
+                
+                console.log('✅✅ Full campus navigator loaded on dashboard');
+            };
+            
+            setTimeout(ensureSize, 200);
+            
+        } catch (e) {
+            console.error('❌ Campus map init error:', e);
+            console.error(e.stack);
+        }
+    },
+    
+    resetMap() {
+        if (this.isInitialized && this.sceneManager) {
+            console.log('🔄 Resetting map...');
+            location.reload();
+        }
+    },
+    
+    hideMap() {
+        const canvas = document.getElementById('dashboard-map-canvas');
+        const placeholder = document.getElementById('map-placeholder');
+        const hideBtn = document.getElementById('map-hide-btn');
+        const refreshBtn = document.getElementById('map-refresh-btn');
+        
+        if (canvas && placeholder) {
+            console.log('👁️ Hiding map and stopping renderer...');
+            canvas.style.display = 'none';
+            placeholder.style.display = 'flex';
+            
+            // Hide action buttons
+            if (hideBtn) hideBtn.style.display = 'none';
+            if (refreshBtn) refreshBtn.style.display = 'none';
+            
+            // Stop the animation loop first
+            if (SceneManager && SceneManager.stopLoop) {
+                SceneManager.stopLoop();
+            }
+            
+            // Then dispose renderer
+            if (this.sceneManager) {
+                if (this.sceneManager.renderer) {
+                    this.sceneManager.renderer.dispose();
+                }
+                // Remove all event listeners from canvas
+                const newCanvas = canvas.cloneNode(false);
+                canvas.parentNode.replaceChild(newCanvas, canvas);
+            }
+            
+            // Reset so map can be fully reinitialized
+            this.isInitialized = false;
+            this.sceneManager = null;
+            
+            console.log('✅ Map hidden, renderer stopped, and resources freed');
+        }
+    }
+};
+
+// Don't auto-initialize - wait for user to click "Load Map"
+console.log('📍 Dashboard map ready to load on demand');
+</script>
+
+<script>
+// ── TIME-BASED GREETING ────────────────────────────────────
+(function() {
+    const greetingEl = document.getElementById('hero-greeting-text');
+    const dateEl     = document.getElementById('hero-full-date');
+    const now  = new Date();
+    const h    = now.getHours();
+    const icon = h >= 5 && h < 12 ? '☀️' : h < 17 ? '🌤️' : '🌙';
+    const word = h >= 5 && h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    if (greetingEl) greetingEl.textContent = icon + ' ' + word;
+    if (dateEl) dateEl.textContent = now.toLocaleDateString('en-PH', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+})();
+
+// ── LIVE STATS ─────────────────────────────────────────────
+fetch('/api/stats')
+    .then(r => r.json())
+    .then(data => {
+        const $ = id => document.getElementById(id);
+        const set = (id, v) => { const el = $(id); if (el) el.textContent = v ?? '--'; };
+        set('lostItems',  data.lostItems);
+        set('grievances', data.concerns);
+
+        // Show badge only if > 0
+        const lb = $('tile-lost-count');
+        const cb = $('tile-concern-count');
+        if (lb && data.lostItems > 0) { lb.textContent = data.lostItems; lb.style.display = 'flex'; }
+        if (cb && data.concerns   > 0) { cb.textContent = data.concerns;  cb.style.display = 'flex'; }
+    })
+    .catch(() => {
+        ['lostItems','grievances'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = '0';
+        });
+    });
+
+// ── FETCH CHART DATA (for compatibility, hidden elements) ─────
+fetch('/api/lostlink-chart')
+    .then(r => r.json())
+    .then(data => {
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v ?? '--'; };
+        set('chartTotalLost', data.totalLost);
+        set('chartTotalReturned', data.totalReturned);
+        set('chartTotalReturnedSide', data.totalReturned);
+        const pending = Math.max(0, (data.totalLost || 0) - (data.totalReturned || 0));
+        set('chartPending', pending);
+    }).catch(() => {});
+
+fetch('/api/concerns-daily-chart')
+    .then(r => r.json())
+    .then(data => {
+        const counts = Array.isArray(data.counts) ? data.counts : [];
+        const today  = counts.length ? counts[counts.length - 1] : 0;
+        const week   = counts.reduce((s, n) => s + n, 0);
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('concernsToday', today);
+        set('concernsTodaySide', today);
+        set('concernsWeekly', week);
+    }).catch(() => {});
+
+// ── MAP HELPERS ────────────────────────────────────────────
+function resetMapView() { console.log('Reset map view'); }
+</script>
